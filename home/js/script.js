@@ -5,26 +5,13 @@ window.addEventListener("DOMContentLoaded", () => {
 function iniciarSistema() {
     const svg = document.getElementById("overlay");
     const tooltip = document.getElementById("tooltip");
-    const tipo = sessionStorage.getItem("usuarioTipo");
-    const id = sessionStorage.getItem("usuarioId");
     const btnContrato = document.getElementById("gerar_contrato");
     const btnReserva = document.getElementById("gerar-reserva");
     let lotes = {};
 
-    fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/loteamentos?tipo=${tipo}&id=${id}`)
-
-        .then(response => {
-            if (!response.ok) {
-                throw new Error("Erro ao buscar os lotes.");
-            }
-            return response.json();
-        })
-        .then(data => {
-
-            const listaLotes = Array.isArray(data) ? data : data && data.data;
-            if (!Array.isArray(listaLotes)) {
-                throw new Error("Formato inesperado na resposta da API de lotes.");
-            }
+    AppData.ready
+        .then(() => {
+            const listaLotes = AppData.getLots();
 
             lotes = {};
 
@@ -44,7 +31,7 @@ function iniciarSistema() {
 
 
         })
-        .catch(err => console.error(err));
+        .catch(err => console.error("Erro ao carregar os dados locais:", err));
 
     // ---------------- Pintar lotes ----------------
 
@@ -242,29 +229,15 @@ function iniciarSistema() {
     // ------------------------------------------------------------------------------------------
     // GERAR VENDA E ALTERAR STATUS PARA VENDIDO
 
-    document.getElementById("btn-gerar-contrato-final").addEventListener("click", () => {
+    window.addEventListener("contratoGerado", event => {
 
         const spinner = document.getElementById("spinner");
-        const id = window.loteParaContrato.id;
+        const id = event.detail.id;
 
         spinner.style.display = "flex";
 
-        fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/loteamentos/${id}/status`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                status: "vendido"
-            })
-        })
-            .then(res => res.json())
-            .then(data => {
-
-                if (window.lotes && window.lotes[id]) {
-                    window.lotes[id].status = "vendido";
-                }
-
+        AppData.ready.then(() => {
+                AppData.updateLot(id, { status: "vendido" });
                 atualizarCorDoLote(id);
                 atualizarTotalVendido();
                 atualizarDashboard();
@@ -277,16 +250,11 @@ function iniciarSistema() {
                 spinner.style.display = "none";
 
                 document.getElementById("sidebar").style.display = "none";
-
             })
             .catch(err => {
-
-                console.error("Erro ao atualizar status:", err);
-
+                console.error("Erro ao atualizar o status:", err);
                 spinner.style.display = "none";
-
-                alert("Erro ao atualizar o status. Tente novamente.");
-
+                alert(err.message || "Erro ao atualizar o status. Tente novamente.");
             });
 
     });
@@ -307,22 +275,8 @@ function iniciarSistema() {
 
         spinner.style.display = "flex";
 
-        fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/loteamentos/${id}/status`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                status: "reservado"
-            })
-        })
-            .then(res => res.json())
-            .then(data => {
-
-                if (window.lotes && window.lotes[id]) {
-                    window.lotes[id].status = "reservado";
-                }
-
+        AppData.ready.then(() => {
+                AppData.updateLot(id, { status: "reservado" });
                 atualizarCorDoLote(id);
                 atualizarTotalVendido();
                 atualizarDashboard();
@@ -336,9 +290,9 @@ function iniciarSistema() {
                 document.getElementById("sidebar").style.display = "none";
             })
             .catch(err => {
-                console.error("Erro ao atualizar status:", err);
+                console.error("Erro ao atualizar o status:", err);
                 spinner.style.display = "none";
-                alert("Erro ao atualizar o status. Tente novamente.");
+                alert(err.message || "Erro ao atualizar o status. Tente novamente.");
             });
 
     });

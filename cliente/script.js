@@ -59,17 +59,14 @@ window.addEventListener("DOMContentLoaded", () => {
         spinner.style.display = 'flex';
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/cliente?tipo=${tipo}&id=${id}`);
-            const dados = await resposta.json();
+            await AppData.ready;
+            const clientes = AppData.getClients(tipo, id);
 
             tabelaCliente.innerHTML = "";
 
+            clientes.sort((a, b) => a.nome.localeCompare(b.nome));
 
-            if (!Array.isArray(dados.data)) return;
-
-            dados.data.sort((a, b) => a.nome.localeCompare(b.nome));
-
-            dados.data.forEach(cliente => {
+            clientes.forEach(cliente => {
 
                 const tr = document.createElement("tr");
 
@@ -87,11 +84,12 @@ window.addEventListener("DOMContentLoaded", () => {
                 `;
 
                 tabelaCliente.appendChild(tr);
-                spinner.style.display = 'none';
             });
 
+            spinner.style.display = 'none';
         } catch (erro) {
             console.error("Erro ao carregar clientes:", erro);
+            spinner.style.display = 'none';
         }
     }
 
@@ -161,28 +159,16 @@ window.addEventListener("DOMContentLoaded", () => {
         };
 
         try {
-            const resposta = await fetch("https://api-lotes-138245954466.southamerica-east1.run.app/insert_cliente", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(dados)
-            });
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                spinner.style.display = 'none';
-                showAlert("check", "#04f755", "Cadastrado com Sucesso!");
-                resetForm("formCadastro");
-                hidePopup(popupCadastro);
-
-            } else {
-                spinner.style.display = 'none';
-                showAlert("close", "red", resultado.detalhe || resultado.erro);
-            }
-
+            await AppData.ready;
+            AppData.createClient(dados);
+            spinner.style.display = 'none';
+            showAlert("check", "#04f755", "Cadastrado com Sucesso!");
+            resetForm("formCadastro");
+            hidePopup(popupCadastro);
         } catch (erro) {
-            alert("Erro no servidor!");
             console.error(erro);
+            spinner.style.display = 'none';
+            showAlert("close", "red", erro.message || "Não foi possível cadastrar o cliente.");
         }
     });
 
@@ -197,10 +183,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
         const id = e.target.dataset.id;
 
-        const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/cliente/${id}`);
-        const dados = await resposta.json();
-
-        const cliente = dados.data;
+        await AppData.ready;
+        const cliente = AppData.getClient(id);
 
         document.getElementById("cliente_nome").innerText = `Cadastro - ${cliente.nome}`;
 
@@ -259,27 +243,15 @@ window.addEventListener("DOMContentLoaded", () => {
         };
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/update_cliente/${id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(dadosAtualizados)
-            });
-
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                hidePopup(popupEdit);
-                showAlert("check", "#04f755", "Cadastro atualizado com sucesso!");
-                spinner.style.display = 'none';
-            } else {
-                spinner.style.display = 'none';
-                showAlert("close", "red", resultado.erro || resultado.detalhe);
-            }
-
+            await AppData.ready;
+            AppData.updateClient(id, dadosAtualizados);
+            hidePopup(popupEdit);
+            showAlert("check", "#04f755", "Cadastro atualizado com sucesso!");
+            spinner.style.display = 'none';
         } catch (erro) {
-            console.error("Erro no UPDATE:", erro);
-            alert("Erro no servidor ao atualizar!");
+            console.error("Erro ao atualizar o cliente:", erro);
+            spinner.style.display = 'none';
+            showAlert("close", "red", erro.message || "Não foi possível atualizar o cliente.");
         }
     });
 
@@ -311,23 +283,14 @@ window.addEventListener("DOMContentLoaded", () => {
 
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/delete_cliente/${idParaDeletar}`, {
-                method: "DELETE"
-            });
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                spinner.style.display = "none";
-                showAlert("check", "#04f755", "Cliente deletado com sucesso!");
-            } else {
-                spinner.style.display = "none";
-                showAlert("close", "red", resultado.erro || resultado.detalhe);
-            }
-
+            await AppData.ready;
+            AppData.deleteClient(idParaDeletar);
+            spinner.style.display = "none";
+            showAlert("check", "#04f755", "Cliente deletado com sucesso!");
         } catch (erro) {
             console.error("Erro ao deletar cliente:", erro);
-            alert("Erro no servidor ao deletar!");
+            spinner.style.display = "none";
+            showAlert("close", "red", erro.message || "Não foi possível excluir o cliente.");
         }
 
         popupConfirm.style.display = "none";

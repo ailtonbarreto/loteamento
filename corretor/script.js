@@ -53,24 +53,17 @@ window.addEventListener("DOMContentLoaded", () => {
     // CARREGAR CORRETORES
 
     async function carregarCorretores() {
-        const tipo = sessionStorage.getItem("usuarioTipo");
-
         spinner.style.display = 'flex';
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/corretores?tipo=${tipo}`);
-            const dados = await resposta.json();
+            await AppData.ready;
+            const corretores = AppData.getBrokers();
 
             tabelaCorretor.innerHTML = "";
 
-            if (!Array.isArray(dados.data)) {
-                spinner.style.display = 'none';
-                return;
-            }
+            corretores.sort((a, b) => a.nome_completo.localeCompare(b.nome_completo));
 
-            dados.data.sort((a, b) => a.nome_completo.localeCompare(b.nome_completo));
-
-            dados.data.forEach(corretor => {
+            corretores.forEach(corretor => {
                 const tr = document.createElement("tr");
 
                 tr.innerHTML = `
@@ -156,28 +149,16 @@ window.addEventListener("DOMContentLoaded", () => {
         };
 
         try {
-            const resposta = await fetch("https://api-lotes-138245954466.southamerica-east1.run.app/insert_corretor", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(dados)
-            });
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                spinner.style.display = 'none';
-                showAlert("check", "#04f755", "Cadastrado com Sucesso!");
-                resetForm("formCadastro");
-                hidePopup(popupCadastro);
-
-            } else {
-                spinner.style.display = 'none';
-                showAlert("close", "red", resultado.detalhe || resultado.erro);
-            }
-
+            await AppData.ready;
+            AppData.createBroker(dados);
+            spinner.style.display = 'none';
+            showAlert("check", "#04f755", "Cadastrado com Sucesso!");
+            resetForm("formCadastro");
+            hidePopup(popupCadastro);
         } catch (erro) {
-            alert("Erro no servidor!");
             console.error(erro);
+            spinner.style.display = 'none';
+            showAlert("close", "red", erro.message || "Não foi possível cadastrar o corretor.");
         }
     });
 
@@ -191,10 +172,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
         const id = e.target.dataset.id;
 
-        const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/corretor/${id}`);
-        const dados = await resposta.json();
-
-        const corretor = dados.data;
+        await AppData.ready;
+        const corretor = AppData.getBroker(id);
 
         document.getElementById("corretor_edit").innerText = `Cadastro - ${corretor.nome_completo}`;
 
@@ -242,27 +221,15 @@ window.addEventListener("DOMContentLoaded", () => {
         };
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/update_corretor/${id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(dadosAtualizados)
-            });
-
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                hidePopup(popupEdit);
-                showAlert("check", "#04f755", "Cadastro atualizado com sucesso!");
-                spinner.style.display = 'none';
-            } else {
-                spinner.style.display = 'none';
-                showAlert("close", "red", resultado.erro || resultado.detalhe);
-            }
-
+            await AppData.ready;
+            AppData.updateBroker(id, dadosAtualizados);
+            hidePopup(popupEdit);
+            showAlert("check", "#04f755", "Cadastro atualizado com sucesso!");
+            spinner.style.display = 'none';
         } catch (erro) {
-            console.error("Erro no UPDATE:", erro);
-            alert("Erro no servidor ao atualizar!");
+            console.error("Erro ao atualizar o corretor:", erro);
+            spinner.style.display = 'none';
+            showAlert("close", "red", erro.message || "Não foi possível atualizar o corretor.");
         }
     });
 
@@ -296,23 +263,14 @@ window.addEventListener("DOMContentLoaded", () => {
 
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/delete_corretor/${idParaDeletar}`, {
-                method: "DELETE"
-            });
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                spinner.style.display = "none";
-                showAlert("check", "#04f755", "Corretor deletado com sucesso!");
-            } else {
-                spinner.style.display = "none";
-                showAlert("close", "red", resultado.erro || resultado.detalhe);
-            }
-
+            await AppData.ready;
+            AppData.deleteBroker(idParaDeletar);
+            spinner.style.display = "none";
+            showAlert("check", "#04f755", "Corretor deletado com sucesso!");
         } catch (erro) {
             console.error("Erro ao deletar Corretor:", erro);
-            alert("Erro no servidor ao deletar!");
+            spinner.style.display = "none";
+            showAlert("close", "red", erro.message || "Não foi possível excluir o corretor.");
         }
 
         popupConfirm.style.display = "none";

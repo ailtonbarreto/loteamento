@@ -7,40 +7,32 @@ spinner.style.display = 'none';
 btnEntrar.onclick = async (event) => {
   event.preventDefault();
 
-  const user = document.getElementById('nome').value;
+  const user = document.getElementById('nome').value.trim();
   const password = document.getElementById('senha').value;
-  
 
   spinner.style.display = 'flex';
 
   try {
-    const response = await fetch('https://api-lotes-138245954466.southamerica-east1.run.app/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user, password })
-    });
+    await AppData.ready;
+    const usuario = AppData.authenticate(user, password);
 
-    const data = await response.json();
-
-    console.log("Status:", response.status);
-    console.log("Resposta:", data);
-
-    if (response.ok) {
-      localStorage.setItem('nome', user);
+    if (usuario) {
+      localStorage.setItem('nome', usuario.email);
       sessionStorage.setItem('logon', 'ok');
-      sessionStorage.setItem("usuarioTipo", data.usuario.tipo);
-      sessionStorage.setItem("usuarioId", data.usuario.id);
+      sessionStorage.setItem("usuarioTipo", usuario.tipo);
+      sessionStorage.setItem("usuarioId", usuario.id);
 
       window.location.href = "./home/home.html";
     } else {
       spinner.style.display = 'none';
       msg.style.display = 'block';
-      msg.innerHTML = "Usuário ou senha incorretos";
+      msg.textContent = "Usuário ou senha incorretos";
     }
 
   } catch (error) {
-    console.log("Erro:", error);
+    console.error("Erro ao carregar os dados locais:", error);
     spinner.style.display = 'none';
-    alert("Erro ao conectar com o servidor");
+    msg.style.display = 'block';
+    msg.textContent = "Não foi possível carregar os dados. Abra o projeto por um servidor local.";
   }
 };

@@ -44,6 +44,21 @@ window.addEventListener("DOMContentLoaded", () => {
         }).format(Number(valor));
     }
 
+    const corretorSelect = document.getElementById("id_corretor");
+    AppData.ready.then(() => {
+        AppData.getBrokers()
+            .filter(corretor => String(corretor.status) === "1")
+            .forEach(corretor => {
+                const option = document.createElement("option");
+                option.value = corretor.id;
+                option.textContent = corretor.nome_completo;
+                corretorSelect.appendChild(option);
+            });
+    }).catch(erro => {
+        console.error("Erro ao carregar corretores:", erro);
+        showAlert("close", "red", "Não foi possível carregar a lista de corretores.");
+    });
+
     // -------------------------------------------------------------
     // ABRIR / FECHAR POPUP
 
@@ -80,27 +95,15 @@ window.addEventListener("DOMContentLoaded", () => {
         };
 
         try {
-            const resposta = await fetch("https://api-lotes-138245954466.southamerica-east1.run.app/insert_cliente", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(dados)
-            });
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                spinner.style.display = 'none';
-                sucess_img.style.display = 'flex';
-                popupCadastro.style.display = 'none';
-
-            } else {
-                spinner.style.display = 'none';
-                showAlert("close", "red", resultado.detalhe || resultado.erro);
-            }
-
+            await AppData.ready;
+            AppData.createClient(dados);
+            spinner.style.display = 'none';
+            sucess_img.style.display = 'flex';
+            popupCadastro.style.display = 'none';
         } catch (erro) {
-            alert("Erro no servidor!");
             console.error(erro);
+            spinner.style.display = 'none';
+            showAlert("close", "red", erro.message || "Não foi possível cadastrar o cliente.");
         }
     });
 

@@ -265,12 +265,10 @@ async function carregarClientesSimulacao() {
 
         spinner.style.display = 'flex';
 
-        const url = `https://api-lotes-138245954466.southamerica-east1.run.app/cliente?tipo=${user_tipo}&id=${corretor_id}`;
+        await AppData.ready;
+        const clientes = AppData.getClients(user_tipo, corretor_id);
 
-        const response = await fetch(url);
-        const json = await response.json();
-
-        json.data.forEach(cliente => {
+        clientes.forEach(cliente => {
 
             const option = document.createElement("option");
             option.value = cliente.id_cliente;

@@ -40,12 +40,10 @@ async function carregarClientes() {
 
         spinner.style.display = 'flex';
 
-        const url = `https://api-lotes-138245954466.southamerica-east1.run.app/cliente?tipo=${user_tipo}&id=${corretor_id}`;
+        await AppData.ready;
+        const clientes = AppData.getClients(user_tipo, corretor_id);
 
-        const response = await fetch(url);
-        const json = await response.json();
-
-        json.data.forEach(cliente => {
+        clientes.forEach(cliente => {
 
             const option = document.createElement("option");
             option.value = cliente.id_cliente;
@@ -159,19 +157,10 @@ inputBusca.addEventListener("input", function () {
 // ----------------------------------------------------------
 // Gerar contrato
 
-document.getElementById("btn-gerar-contrato-final").addEventListener("click", () => {
+document.getElementById("btn-gerar-contrato-final").addEventListener("click", async () => {
 
     const lote = window.loteParaContrato;
     const cliente = window.clienteSelecionado;
-    const entrada = Number(
-        document.getElementById("valor_entrada").value
-            .replace("R$", "")
-            .replace(/\./g, "")
-            .replace(",", ".")
-            .trim()
-    );
-
-    const saldoFinanciado = lote.valor - entrada;
 
     if (!lote) {
         alert("Nenhum lote selecionado.");
@@ -182,6 +171,31 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
         alert("Selecione um cliente.");
         return;
     }
+
+    let corretor;
+    try {
+        await AppData.ready;
+        corretor = AppData.getBroker(cliente.id_corretor);
+    } catch (erro) {
+        console.error("Erro ao carregar o corretor do cliente:", erro);
+        alert(erro.message || "Não foi possível carregar os dados do corretor.");
+        return;
+    }
+
+    if (!window.docx) {
+        alert("Não foi possível carregar o gerador de contratos. Verifique sua conexão e tente novamente.");
+        return;
+    }
+
+    const entrada = Number(
+        document.getElementById("valor_entrada").value
+            .replace("R$", "")
+            .replace(/\./g, "")
+            .replace(",", ".")
+            .trim()
+    );
+
+    const saldoFinanciado = lote.valor - entrada;
 
     const vendedora = {
         nome: "LOTEADORA NOME",
@@ -504,7 +518,7 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
             indent: { firstLine: 720 },
             children: [
                 new TextRun({
-                    text: `BANCO: ${cliente.bank.toUpperCase()}`,
+                    text: `BANCO: ${(corretor.bank || "").toUpperCase()}`,
                     font: "Times New Roman",
                     size: 24
                 })
@@ -516,7 +530,7 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
             indent: { firstLine: 720 },
             children: [
                 new TextRun({
-                    text: `CONTA CORRENTE: ${cliente.conta_banc.toUpperCase()}`,
+                    text: `CONTA CORRENTE: ${(corretor.conta_banc || "").toUpperCase()}`,
                     font: "Times New Roman",
                     size: 24
                 })
@@ -528,7 +542,7 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
             indent: { firstLine: 720 },
             children: [
                 new TextRun({
-                    text: `AGÊNCIA: ${cliente.ag.toUpperCase()}`,
+                    text: `AGÊNCIA: ${(corretor.ag || "").toUpperCase()}`,
                     font: "Times New Roman",
                     size: 24
                 })
@@ -540,7 +554,7 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
             indent: { firstLine: 720 },
             children: [
                 new TextRun({
-                    text: `CHAVE PIX: ${cliente.pix}`,
+                    text: `CHAVE PIX: ${corretor.pix || ""}`,
                     font: "Times New Roman",
                     size: 24
                 })
@@ -690,7 +704,7 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
             alignment: AlignmentType.LEFT,
             children: [
                 new TextRun({
-                    text: `CORRETOR: ${cliente.nome_completo.toUpperCase()}`,
+                    text: `CORRETOR: ${corretor.nome_completo.toUpperCase()}`,
                     font: "Times New Roman",
                     size: 24
                 })
@@ -712,12 +726,16 @@ document.getElementById("btn-gerar-contrato-final").addEventListener("click", ()
 
     Packer.toBlob(doc).then(blob => {
         const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
+        link.href = url;
         link.download = nomeArquivo;
         link.click();
-        URL.revokeObjectURL(link.href);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        document.getElementById("popup-contrato").style.display = "none";
+        window.dispatchEvent(new CustomEvent("contratoGerado", { detail: { id: lote.id } }));
+    }).catch(erro => {
+        console.error("Erro ao gerar o contrato:", erro);
+        alert("Não foi possível gerar o contrato. Tente novamente.");
     });
-
-    document.getElementById("popup-contrato").style.display = "none";
 });
 

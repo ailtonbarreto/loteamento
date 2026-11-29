@@ -54,20 +54,13 @@ window.addEventListener("DOMContentLoaded", () => {
                 throw new Error("Dados da sessão do usuário não encontrados.");
             }
 
-            const parametros = new URLSearchParams({ tipo, id });
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/loteamentos?${parametros}`);
-
-            if (!resposta.ok) {
-                throw new Error(`Erro ao buscar lotes: HTTP ${resposta.status}`);
-            }
-
-            const dados = await resposta.json();
-            const lotes = Array.isArray(dados) ? dados : dados && dados.data;
+            await AppData.ready;
+            const lotes = AppData.getLots();
 
             tabelaLotes.innerHTML = "";
 
             if (!Array.isArray(lotes)) {
-                throw new Error("Formato inesperado na resposta da API de lotes.");
+                throw new Error("Formato inválido nos dados locais dos lotes.");
             }
 
             lotes.sort((a, b) => String(a.lote ?? "").localeCompare(String(b.lote ?? ""), "pt-BR", { numeric: true }));
@@ -184,10 +177,8 @@ window.addEventListener("DOMContentLoaded", () => {
         });
 
 
-        const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/lote/${id}`);
-        const dados = await resposta.json();
-
-        const lote = dados.data;
+        await AppData.ready;
+        const lote = AppData.getLot(id);
 
         document.getElementById("sb-status-select").value = lote.status.toLowerCase();
 
@@ -231,26 +222,15 @@ window.addEventListener("DOMContentLoaded", () => {
         };
 
         try {
-            const resposta = await fetch(`https://api-lotes-138245954466.southamerica-east1.run.app/update_lote/${id}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(dadosAtualizados)
-            });
-
-            const resultado = await resposta.json();
-
-            if (resposta.ok) {
-                hidePopup(popupEdit);
-                showAlert("check", "#04f755", "Cadastro atualizado com sucesso!");
-                spinner.style.display = 'none';
-            } else {
-                spinner.style.display = 'none';
-                showAlert("close", "red", resultado.erro || resultado.detalhe);
-            }
-
+            await AppData.ready;
+            AppData.updateLot(id, dadosAtualizados);
+            hidePopup(popupEdit);
+            showAlert("check", "#04f755", "Cadastro atualizado com sucesso!");
+            spinner.style.display = 'none';
         } catch (erro) {
-            console.error("Erro no UPDATE:", erro);
-            alert("Erro no servidor ao atualizar!");
+            console.error("Erro ao atualizar o lote:", erro);
+            spinner.style.display = 'none';
+            showAlert("close", "red", erro.message || "Não foi possível atualizar o lote.");
         }
     });
 
