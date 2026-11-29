@@ -213,8 +213,8 @@ function iniciarSistema() {
         simulacao.style.display = "none";
     } else {
         btnContrato.style.display = "none";
-        btnReserva.style.display = "block";
-        simulacao.style.display = "flex";
+        btnReserva.style.display = "none";
+        simulacao.style.display = "none";
     }
 }
 
